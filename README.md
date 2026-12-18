@@ -21,5 +21,6 @@ Vibe Coding 期末網站：以單頁式應用（SPA）整理台北公館商圈�
 
 ## 部署
 
-- GitHub：公開 repo，方便老師與同學查看原始碼。
-- Vercel：靜態網站部署，`index.html` 為入口，無需建置指令。
+- 線上網站：https://gongguan-food-map-six.vercel.app
+- GitHub：https://github.com/lmn9598/gongguan-food-map（公開 repo，方便老師與同學查看原始碼）
+- Vercel：已連結 GitHub repo，push 到 `main` 分支會自動重新部署；靜態網站以 `index.html` 為入口，無需建置指令。
