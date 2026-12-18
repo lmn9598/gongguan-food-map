@@ -9,12 +9,17 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isAdmin() {
-      return signedIn() && request.auth.token.role == 'admin';
-    }
-
     function userDoc() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // 管理員：Custom Claims 或會員資料 role=admin（後者讓第一位管理員可由主控台設定；
+    // 會員本人無法修改自己的 role，所以資料中的 role 可信）
+    function isAdmin() {
+      return signedIn()
+        && (request.auth.token.role == 'admin'
+            || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+                && userDoc().role == 'admin'));
     }
 
     // 有效會員：已登入、會員資料存在且狀態 active（或 token 已帶 member claim）

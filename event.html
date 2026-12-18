@@ -151,6 +151,12 @@ footer{max-width:1080px;margin:auto;padding:0 20px 40px;color:var(--muted);font-
       </div>
       <div id="members-content" class="hidden"></div>
     </section>
+
+    <section class="card hidden" id="admin-tools">
+      <h2>管理員工具 <span class="tag">ADMIN</span></h2>
+      <p class="small">第一次上線時點下面按鈕，會自動建立活動資料與會員專區範例內容（已存在則更新內容、不會清除報名名單與名額計數）。</p>
+      <button id="btn-seed" type="button">建立／更新活動與會員內容</button>
+    </section>
   </div>
 </main>
 
@@ -189,7 +195,7 @@ if (configured) {
   const { onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
           createUserWithEmailAndPassword, signInWithEmailAndPassword,
           updateProfile, signOut } = authMod;
-  const { doc, getDoc, setDoc, collection, query, where, orderBy, getDocs, serverTimestamp } = fsMod;
+  const { doc, getDoc, setDoc, collection, query, where, orderBy, getDocs, serverTimestamp, Timestamp } = fsMod;
   const { httpsCallable } = fnMod;
 
   async function ensureProfile(user) {
@@ -288,13 +294,51 @@ if (configured) {
       $("user-meta").textContent =
         `${user.email}｜${currentProfile.role === "admin" ? "管理員" : "會員"}｜${currentProfile.tier === "premium" ? "進階會員" : "一般會員"}`;
       if (!$("reg-name").value) $("reg-name").value = name || "";
+      $("admin-tools").classList.toggle("hidden", currentProfile.role !== "admin");
       await Promise.all([loadEventCounts(), loadMyRegistration(), loadMemberContents()]);
     } else {
       currentProfile = null;
+      $("admin-tools").classList.add("hidden");
       $("user-chip").textContent = "訪客";
       $("my-registration").classList.add("hidden");
       loadEventCounts();
     }
+  });
+
+  $("btn-seed").addEventListener("click", async () => {
+    try {
+      const eventRef = doc(db, "events", EVENT_ID);
+      const existing = await getDoc(eventRef);
+      await setDoc(eventRef, {
+        title: "公館商圈美食評鑑活動",
+        description: "跟著私房地圖走訪公館商圈，試吃評鑑、投票選出本屆人氣店家。",
+        startsAt: Timestamp.fromDate(new Date("2027-01-01T14:00:00+08:00")),
+        endsAt: Timestamp.fromDate(new Date("2027-01-01T17:00:00+08:00")),
+        location: "公館商圈（集合點於會員專區公布）",
+        capacity: 30,
+        registeredCount: existing.exists() ? (existing.data().registeredCount || 0) : 0,
+        waitlistCount: existing.exists() ? (existing.data().waitlistCount || 0) : 0,
+        status: "published", visibility: "public",
+        createdAt: existing.exists() ? (existing.data().createdAt || serverTimestamp()) : serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      const contents = [
+        { id: "meeting-point", title: "📍 活動集合點", minTier: "free", sortOrder: 1,
+          body: "2027/1/1（五）14:00 於公館商圈集合（詳細集合點待主辦單位確認後更新）。請提早 10 分鐘到場報到。" },
+        { id: "tasting-list", title: "🍜 私房評鑑名單", minTier: "free", sortOrder: 2,
+          body: "本次評鑑店家名單將於活動前公布於此，會員可先到私房地圖做功課。" },
+        { id: "premium-perk", title: "⭐ 進階會員限定", minTier: "premium", sortOrder: 3,
+          body: "進階會員專屬：評鑑投票權重加倍與限定優惠（範例內容，可由管理員修改）。" },
+      ];
+      for (const c of contents) {
+        const { id, ...data } = c;
+        await setDoc(doc(db, "memberContents", id),
+          { ...data, category: "event", published: true, updatedAt: serverTimestamp(), createdAt: serverTimestamp() },
+          { merge: true });
+      }
+      showMsg("活動與會員內容已建立完成！");
+      await Promise.all([loadEventCounts(), loadMemberContents()]);
+    } catch (err) { showMsg("建立失敗：" + err.message, "err"); }
   });
 
   $("btn-google").addEventListener("click", async () => {

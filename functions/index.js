@@ -27,9 +27,12 @@ function requireAuth(request) {
   return request.auth;
 }
 
-function requireAdmin(request) {
+async function requireAdmin(request) {
   const auth = requireAuth(request);
-  if (auth.token.role !== "admin") {
+  if (auth.token.role === "admin") return auth;
+  // 第一位管理員可能只在 Firestore 會員資料標記 role=admin（claims 尚未同步）
+  const snap = await db.doc(`users/${auth.uid}`).get();
+  if (!snap.exists || snap.data().role !== "admin") {
     throw new HttpsError("permission-denied", "只有管理員可以執行這個操作。");
   }
   return auth;
@@ -201,7 +204,7 @@ exports.cancelRegistration = onCall(async (request) => {
  * data: { uid, role?, tier?, membershipStatus? }
  */
 exports.setUserRole = onCall(async (request) => {
-  requireAdmin(request);
+  await requireAdmin(request);
   const { uid, role, tier, membershipStatus } = request.data || {};
   if (!uid) throw new HttpsError("invalid-argument", "缺少 uid。");
   if (role && !["member", "admin"].includes(role)) {
@@ -238,7 +241,7 @@ exports.setUserRole = onCall(async (request) => {
  * data: { eventId, uid }
  */
 exports.checkIn = onCall(async (request) => {
-  requireAdmin(request);
+  await requireAdmin(request);
   const { eventId, uid } = request.data || {};
   if (!eventId || !uid) throw new HttpsError("invalid-argument", "缺少 eventId 或 uid。");
 
