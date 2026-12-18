@@ -153,3 +153,13 @@
 - Email 通知：報名成功／候補遞補時寄信（Functions + 寄信服務）。
 - 評鑑投票：`events/{eventId}/votes/{uid}`，只有 `checked_in` 會員能投票。
 - 管理後台頁：名單匯出 CSV、內容編輯、名額調整。
+
+## 目前採用：Spark 免費方案模式（2026-12-18 決定）
+
+不升級 Blaze、不部署 Cloud Functions。報名/取消改由前端 Firestore
+transaction 寫入，`firestore.rules` 嚴格驗證：文件 ID 必須等於本人 uid、
+email 必須與登入帳號一致、欄位長度與同行人數範圍、狀態只能是
+confirmed/waitlist（取消只能改為 cancelled 且其餘欄位不變），並以
+`getAfter()` 比對同一交易中活動名額計數的變化必須與報名人數完全吻合，
+防止竄改名額。候補遞補由管理員在主控台手動調整狀態與計數。
+`functions/` 程式保留，未來升級 Blaze 後可切回後端交易模式。

@@ -1,7 +1,9 @@
 rules_version = '2';
 
 // 公館美食評鑑活動：會員系統 + 報名 + 會員專區
-// 原則：預設拒絕；報名與名額只由 Cloud Functions 寫入；會員內容在 Rules 層驗證。
+// 原則：預設拒絕；Spark 免費方案下報名由前端交易寫入，Rules 嚴格驗證
+// 身分、欄位與名額計數變化（getAfter 比對交易前後）；會員內容在 Rules 層驗證。
+// 之後升級 Blaze 部署 Cloud Functions 時，可把報名寫入改回僅 Functions。
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -65,6 +67,33 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---- 報名驗證（Spark 模式） ----
+    function validRegistration(data, uid) {
+      return data.keys().hasOnly(['uid','displayName','email','phone','guests',
+                                  'dietary','notes','status','registeredAt','updatedAt'])
+        && data.uid == uid
+        && data.email == request.auth.token.email
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20
+        && data.guests is int && data.guests >= 0 && data.guests <= 3
+        && data.dietary is string && data.dietary.size() <= 200
+        && data.notes is string && data.notes.size() <= 200
+        && data.status in ['confirmed', 'waitlist']
+        && data.registeredAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    // 交易中活動名額計數的變化必須與這筆報名的人數/狀態完全吻合
+    function countDeltaMatches(eventId, status, guests, sign) {
+      let before = get(/databases/$(database)/documents/events/$(eventId)).data;
+      let after = getAfter(/databases/$(database)/documents/events/$(eventId)).data;
+      let party = guests + 1;
+      return before.status == 'published'
+        && after.registeredCount == before.registeredCount + (status == 'confirmed' ? sign * party : 0)
+        && after.waitlistCount == before.waitlistCount + (status == 'waitlist' ? sign * party : 0)
+        && after.registeredCount <= before.capacity;
+    }
+
     // ---- 活動 ----
     match /events/{eventId} {
       // 公開且已發布的活動所有人可讀；會員限定活動需有效會員
@@ -75,8 +104,18 @@ service cloud.firestore {
         || (resource.data.status == 'published'
             && resource.data.visibility == 'public');
 
-      // 活動建立/修改只限管理員；名額計數由 Functions（Admin SDK）更新，不受 Rules 限制
-      allow create, update, delete: if isAdmin();
+      allow create, delete: if isAdmin();
+      // 管理員可改活動；一般會員在報名/取消交易中只能增減名額計數（1~4 人）
+      allow update: if isAdmin()
+        || (isActiveMember()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['registeredCount', 'waitlistCount', 'updatedAt'])
+            && request.resource.data.updatedAt == request.time
+            && request.resource.data.registeredCount is int
+            && request.resource.data.waitlistCount is int
+            && request.resource.data.registeredCount >= 0
+            && request.resource.data.registeredCount <= resource.data.capacity
+            && request.resource.data.waitlistCount >= 0);
 
       // ---- 報名名單 ----
       match /registrations/{uid} {
@@ -84,9 +123,37 @@ service cloud.firestore {
         allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
         allow list: if isAdmin();
 
-        // 寫入一律走 Cloud Functions（registerForEvent / cancelRegistration / checkIn）
-        // 以交易保證名額正確、避免前端竄改狀態
-        allow create, update, delete: if false;
+        // 本人報名（文件 ID = uid 防重複），且同交易的名額計數變化吻合
+        allow create: if isActiveMember()
+          && request.auth.uid == uid
+          && validRegistration(request.resource.data, uid)
+          && countDeltaMatches(eventId, request.resource.data.status,
+                               request.resource.data.guests, 1);
+
+        allow update: if isAdmin()
+          // 本人取消：只能把狀態改為 cancelled，其餘欄位不變，計數同步扣回
+          || (isActiveMember() && request.auth.uid == uid
+              && resource.data.status in ['confirmed', 'waitlist']
+              && request.resource.data.status == 'cancelled'
+              && request.resource.data.uid == resource.data.uid
+              && request.resource.data.displayName == resource.data.displayName
+              && request.resource.data.email == resource.data.email
+              && request.resource.data.phone == resource.data.phone
+              && request.resource.data.guests == resource.data.guests
+              && request.resource.data.dietary == resource.data.dietary
+              && request.resource.data.notes == resource.data.notes
+              && request.resource.data.registeredAt == resource.data.registeredAt
+              && request.resource.data.updatedAt == request.time
+              && countDeltaMatches(eventId, resource.data.status,
+                                   resource.data.guests, -1))
+          // 取消後重新報名
+          || (isActiveMember() && request.auth.uid == uid
+              && resource.data.status == 'cancelled'
+              && validRegistration(request.resource.data, uid)
+              && countDeltaMatches(eventId, request.resource.data.status,
+                                   request.resource.data.guests, 1));
+
+        allow delete: if isAdmin();
       }
     }
 

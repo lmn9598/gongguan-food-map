@@ -166,7 +166,7 @@ footer{max-width:1080px;margin:auto;padding:0 20px 40px;color:var(--muted);font-
 </footer>
 
 <script type="module">
-import { firebaseConfig, EVENT_ID, FUNCTIONS_REGION } from "./firebase-config.js";
+import { firebaseConfig, EVENT_ID } from "./firebase-config.js";
 
 const $ = (id) => document.getElementById(id);
 const configured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "REPLACE_ME";
@@ -179,24 +179,21 @@ function showMsg(text, kind = "ok") {
   el.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-let auth, db, functions, currentUser = null, currentProfile = null;
+let auth, db, currentUser = null, currentProfile = null;
 
 if (configured) {
-  const [{ initializeApp }, authMod, fsMod, fnMod] = await Promise.all([
+  const [{ initializeApp }, authMod, fsMod] = await Promise.all([
     import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
     import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
     import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"),
-    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js"),
   ]);
   const app = initializeApp(firebaseConfig);
   auth = authMod.getAuth(app);
   db = fsMod.getFirestore(app);
-  functions = fnMod.getFunctions(app, FUNCTIONS_REGION);
   const { onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
           createUserWithEmailAndPassword, signInWithEmailAndPassword,
           updateProfile, signOut } = authMod;
-  const { doc, getDoc, setDoc, collection, query, where, orderBy, getDocs, serverTimestamp, Timestamp } = fsMod;
-  const { httpsCallable } = fnMod;
+  const { doc, getDoc, setDoc, collection, query, where, orderBy, getDocs, serverTimestamp, Timestamp, runTransaction } = fsMod;
 
   async function ensureProfile(user) {
     const ref = doc(db, "users", user.uid);
@@ -369,21 +366,45 @@ if (configured) {
     const btn = $("btn-submit-reg");
     btn.disabled = true; btn.textContent = "送出中…";
     try {
-      const register = httpsCallable(functions, "registerForEvent");
-      const res = await register({
-        eventId: EVENT_ID,
-        displayName: $("reg-name").value.trim(),
-        phone: $("reg-phone").value.trim(),
-        guests: Number($("reg-guests").value),
-        dietary: $("reg-dietary").value.trim(),
-        notes: $("reg-notes").value.trim(),
+      // Spark 免費方案：前端交易寫入，firestore.rules 驗證身分、欄位與名額計數
+      const guests = Number($("reg-guests").value);
+      const party = guests + 1;
+      const eventRef = doc(db, "events", EVENT_ID);
+      const regRef = doc(db, "events", EVENT_ID, "registrations", currentUser.uid);
+      const status = await runTransaction(db, async (tx) => {
+        const [eventSnap, regSnap] = await Promise.all([tx.get(eventRef), tx.get(regRef)]);
+        if (!eventSnap.exists()) throw new Error("活動資料尚未建立，請聯絡主辦單位。");
+        if (regSnap.exists() && regSnap.data().status !== "cancelled") {
+          return regSnap.data().status; // 已報名，不重複扣名額
+        }
+        const e = eventSnap.data();
+        const confirmed = (e.registeredCount || 0) + party <= (e.capacity || 30);
+        const newStatus = confirmed ? "confirmed" : "waitlist";
+        tx.set(regRef, {
+          uid: currentUser.uid,
+          displayName: $("reg-name").value.trim(),
+          email: currentUser.email || "",
+          phone: $("reg-phone").value.trim(),
+          guests,
+          dietary: $("reg-dietary").value.trim(),
+          notes: $("reg-notes").value.trim(),
+          status: newStatus,
+          registeredAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        tx.update(eventRef, {
+          registeredCount: (e.registeredCount || 0) + (confirmed ? party : 0),
+          waitlistCount: (e.waitlistCount || 0) + (confirmed ? 0 : party),
+          updatedAt: serverTimestamp(),
+        });
+        return newStatus;
       });
-      showMsg(res.data.status === "confirmed"
+      showMsg(status === "confirmed"
         ? "🎉 報名成功，你是正取！集合點請看會員專區。"
-        : "⏳ 目前名額已滿，你已進入候補，有人取消會自動遞補。");
+        : "⏳ 目前名額已滿，你已進入候補，主辦單位會依序通知遞補。");
       await Promise.all([loadMyRegistration(), loadEventCounts()]);
     } catch (err) {
-      showMsg("報名失敗：" + (err.message || err) + "（若顯示 internal / not-found，請確認 Cloud Functions 已部署）", "err");
+      showMsg("報名失敗：" + (err.message || err), "err");
     } finally {
       btn.disabled = false; btn.textContent = "送出報名";
     }
@@ -392,8 +413,21 @@ if (configured) {
   $("btn-cancel-reg").addEventListener("click", async () => {
     if (!confirm("確定要取消報名嗎？")) return;
     try {
-      const cancel = httpsCallable(functions, "cancelRegistration");
-      await cancel({ eventId: EVENT_ID });
+      const eventRef = doc(db, "events", EVENT_ID);
+      const regRef = doc(db, "events", EVENT_ID, "registrations", currentUser.uid);
+      await runTransaction(db, async (tx) => {
+        const [eventSnap, regSnap] = await Promise.all([tx.get(eventRef), tx.get(regRef)]);
+        if (!regSnap.exists() || regSnap.data().status === "cancelled") return;
+        const r = regSnap.data();
+        const party = (r.guests || 0) + 1;
+        const e = eventSnap.data();
+        tx.update(regRef, { status: "cancelled", updatedAt: serverTimestamp() });
+        tx.update(eventRef, {
+          registeredCount: Math.max(0, (e.registeredCount || 0) - (r.status === "confirmed" ? party : 0)),
+          waitlistCount: Math.max(0, (e.waitlistCount || 0) - (r.status === "waitlist" ? party : 0)),
+          updatedAt: serverTimestamp(),
+        });
+      });
       showMsg("已取消報名。");
       await Promise.all([loadMyRegistration(), loadEventCounts()]);
     } catch (err) { showMsg("取消失敗：" + err.message, "err"); }
