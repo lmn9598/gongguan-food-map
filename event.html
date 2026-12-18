@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="2027 年 1 月 1 日公館商圈美食評鑑活動報名，會員專區含集合點與私房評鑑名單。">
+<title>美食評鑑活動報名｜公館商圈私房地圖</title>
+<style>
+:root{--bg:#fff8ef;--card:#fff;--ink:#2b2118;--muted:#7a6a5c;--brand:#e4572e;--brand2:#f2a03d;--line:#f0e2d0;--ok:#1e7d4f;--warn:#b3261e;--radius:18px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+a{color:var(--brand)}header{position:sticky;top:0;background:rgba(255,248,239,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:10}
+.nav{max-width:1080px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:18px;color:var(--ink);text-decoration:none}.nav nav{display:flex;gap:14px;margin-left:auto;flex-wrap:wrap}
+.nav nav a{color:var(--muted);text-decoration:none;font-weight:600}.nav nav a:hover{color:var(--brand)}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
+.wrap{max-width:1080px;margin:auto;padding:24px 20px 64px}
+.hero{background:linear-gradient(135deg,#e4572e,#f2a03d);color:#fff;border-radius:24px;padding:40px 32px;margin-bottom:24px}
+.hero h1{margin:0 0 8px;font-size:clamp(28px,5vw,44px);line-height:1.2}.hero p{margin:4px 0;opacity:.95}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.meta span{background:rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:0 6px 24px rgba(180,110,40,.07)}
+.card h2{margin:0 0 12px;font-size:22px}.card h3{margin:18px 0 8px}
+label{display:block;font-weight:700;margin:14px 0 6px;font-size:14px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fffdf9}
+textarea{min-height:76px;resize:vertical}
+button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;background:var(--brand);color:#fff}
+button:hover{filter:brightness(1.06)}button:disabled{opacity:.55;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--brand);border:2px solid var(--brand)}
+button.google{background:#fff;color:var(--ink);border:1px solid var(--line);width:100%}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.muted{color:var(--muted)}.small{font-size:14px}
+.banner{border-radius:14px;padding:14px 16px;margin-bottom:20px;font-weight:600}
+.banner.setup{background:#fff3cd;border:1px solid #f2d38a}
+.banner.ok{background:#e6f4ec;border:1px solid #a9d8bc;color:var(--ok)}
+.banner.err{background:#fdecea;border:1px solid #f3b8b3;color:var(--warn)}
+.locked{border:2px dashed var(--line);border-radius:14px;padding:20px;text-align:center;color:var(--muted);background:#fffdf9}
+.member-item{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;background:#fffdf9}
+.member-item h3{margin:0 0 6px}.tag{display:inline-block;background:#ffe9d6;color:#9a4a12;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;margin-left:8px;vertical-align:middle}
+.status{font-weight:800}.status.confirmed,.status.checked_in{color:var(--ok)}.status.waitlist{color:#b26a00}.status.cancelled{color:var(--warn)}
+ol.flow{padding-left:22px}ol.flow li{margin:8px 0}
+footer{max-width:1080px;margin:auto;padding:0 20px 40px;color:var(--muted);font-size:14px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <a class="brand" href="./index.html">🍜 公館商圈私房地圖</a>
+    <nav>
+      <a href="#about">活動介紹</a><a href="#register">報名</a><a href="#members">會員專區</a><a href="./index.html">美食地圖</a>
+    </nav>
+    <span class="chip" id="user-chip">訪客</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>元旦美食評鑑活動</h1>
+    <p>跟著探勘團隊走訪公館私房店，現場試吃、評分，選出你的年度必吃清單。</p>
+    <div class="meta">
+      <span>📅 2027 年 1 月 1 日（星期五）</span>
+      <span>🕑 14:00–17:00（暫定）</span>
+      <span>📍 公館商圈</span>
+      <span>👥 名額 30 人</span>
+      <span>🎟️ 免費參加</span>
+    </div>
+  </section>
+
+  <div id="setup-banner" class="banner setup hidden">
+    ⚙️ 後端尚未連接：請先在 Firebase Console 建立專案，把設定填入 <code>firebase-config.js</code>，
+    並啟用 Authentication 與 Firestore（步驟見 repo 的 <code>BACKEND.md</code>）。目前可先預覽頁面設計。
+  </div>
+  <div id="msg" class="banner hidden" role="status"></div>
+
+  <div class="grid">
+    <section class="card" id="about">
+      <h2>活動介紹</h2>
+      <p>我們將從公館商圈私房地圖的推薦店家中，挑選數家進行現場評鑑：
+      依口味、價格、環境與回訪意願評分，最後公布會員票選結果。</p>
+      <h3>活動流程</h3>
+      <ol class="flow">
+        <li>14:00 集合報到（集合點於會員專區公布）</li>
+        <li>14:15–16:00 分組走訪與試吃評鑑</li>
+        <li>16:00–16:40 會員投票與心得分享</li>
+        <li>16:40–17:00 公布評鑑結果與合照</li>
+      </ol>
+      <h3>報名方式</h3>
+      <p class="muted">註冊會員帳號後即可報名。名額有限，額滿後自動進入候補；
+      有人取消時，候補會依報名順序自動遞補。</p>
+      <p class="small muted" id="event-counts">名額狀態將於後端連接後即時顯示。</p>
+    </section>
+
+    <section class="card" id="auth">
+      <h2>會員登入／註冊</h2>
+      <div id="auth-guest">
+        <button class="google" id="btn-google" type="button">使用 Google 登入</button>
+        <p class="muted small" style="text-align:center">或使用 Email</p>
+        <label for="auth-name">顯示名稱（註冊時填寫）</label>
+        <input id="auth-name" autocomplete="name" placeholder="例如：李念恩">
+        <label for="auth-email">Email</label>
+        <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com">
+        <label for="auth-password">密碼（至少 6 碼）</label>
+        <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••">
+        <div class="row" style="margin-top:16px">
+          <button id="btn-login" type="button">登入</button>
+          <button id="btn-register" class="ghost" type="button">註冊新會員</button>
+        </div>
+        <p class="small muted">註冊即成為會員，可報名活動並查看會員專區內容。</p>
+      </div>
+      <div id="auth-user" class="hidden">
+        <p>你好，<strong id="user-name"></strong></p>
+        <p class="small muted" id="user-meta"></p>
+        <button id="btn-logout" class="ghost" type="button">登出</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid" style="margin-top:20px">
+    <section class="card" id="register">
+      <h2>活動報名</h2>
+      <div id="register-locked" class="locked">
+        <p style="font-size:28px;margin:0">🔒</p>
+        <p>請先登入會員帳號，才能填寫報名表。</p>
+      </div>
+      <form id="register-form" class="hidden">
+        <label for="reg-name">姓名 *</label>
+        <input id="reg-name" required autocomplete="name">
+        <label for="reg-phone">聯絡電話 *</label>
+        <input id="reg-phone" required autocomplete="tel" placeholder="09xx-xxx-xxx">
+        <label for="reg-guests">同行人數（不含本人，最多 3 人）</label>
+        <select id="reg-guests"><option value="0">0 人</option><option value="1">1 人</option><option value="2">2 人</option><option value="3">3 人</option></select>
+        <label for="reg-dietary">飲食限制</label>
+        <input id="reg-dietary" placeholder="例如：不吃牛、吃素、過敏原">
+        <label for="reg-notes">備註</label>
+        <textarea id="reg-notes" placeholder="想對主辦單位說的話"></textarea>
+        <button type="submit" id="btn-submit-reg" style="margin-top:16px;width:100%">送出報名</button>
+      </form>
+      <div id="my-registration" class="hidden" style="margin-top:16px">
+        <h3>我的報名</h3>
+        <p id="my-reg-text"></p>
+        <button id="btn-cancel-reg" class="ghost" type="button">取消報名</button>
+      </div>
+    </section>
+
+    <section class="card" id="members">
+      <h2>會員專區 <span class="tag">MEMBERS ONLY</span></h2>
+      <div id="members-locked" class="locked">
+        <p style="font-size:28px;margin:0">🔐</p>
+        <p><strong>這裡的內容只有會員看得到</strong></p>
+        <p class="small">活動集合點、私房評鑑名單、會員限定優惠與投票連結，登入後自動載入。</p>
+      </div>
+      <div id="members-content" class="hidden"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  校園周邊美食探勘團隊 · 公館商圈私房地圖<br>
+  活動時間與名額如有調整，將於會員專區公告。個資僅用於活動聯繫。
+</footer>
+
+<script type="module">
+import { firebaseConfig, EVENT_ID, FUNCTIONS_REGION } from "./firebase-config.js";
+
+const $ = (id) => document.getElementById(id);
+const configured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "REPLACE_ME";
+if (!configured) $("setup-banner").classList.remove("hidden");
+
+function showMsg(text, kind = "ok") {
+  const el = $("msg");
+  el.textContent = text;
+  el.className = "banner " + kind;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+let auth, db, functions, currentUser = null, currentProfile = null;
+
+if (configured) {
+  const [{ initializeApp }, authMod, fsMod, fnMod] = await Promise.all([
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"),
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js"),
+  ]);
+  const app = initializeApp(firebaseConfig);
+  auth = authMod.getAuth(app);
+  db = fsMod.getFirestore(app);
+  functions = fnMod.getFunctions(app, FUNCTIONS_REGION);
+  const { onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
+          createUserWithEmailAndPassword, signInWithEmailAndPassword,
+          updateProfile, signOut } = authMod;
+  const { doc, getDoc, setDoc, collection, query, where, orderBy, getDocs, serverTimestamp } = fsMod;
+  const { httpsCallable } = fnMod;
+
+  async function ensureProfile(user) {
+    const ref = doc(db, "users", user.uid);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        displayName: user.displayName || $("auth-name").value.trim() || "",
+        email: user.email || "",
+        photoURL: user.photoURL || "",
+        role: "member", tier: "free", membershipStatus: "active",
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+        lastLoginAt: serverTimestamp(),
+      });
+      return (await getDoc(ref)).data();
+    }
+    return snap.data();
+  }
+
+  async function loadEventCounts() {
+    try {
+      const snap = await getDoc(doc(db, "events", EVENT_ID));
+      if (snap.exists()) {
+        const e = snap.data();
+        $("event-counts").textContent =
+          `目前正取 ${e.registeredCount || 0} / ${e.capacity || 30} 人，候補 ${e.waitlistCount || 0} 人。`;
+      }
+    } catch (_) { /* 活動文件尚未建立時保持預設文字 */ }
+  }
+
+  const STATUS_TEXT = { confirmed: "✅ 正取", waitlist: "⏳ 候補中", cancelled: "已取消", checked_in: "✅ 已報到" };
+
+  async function loadMyRegistration() {
+    const box = $("my-registration");
+    if (!currentUser) { box.classList.add("hidden"); return; }
+    const snap = await getDoc(doc(db, "events", EVENT_ID, "registrations", currentUser.uid));
+    if (!snap.exists()) { box.classList.add("hidden"); return; }
+    const r = snap.data();
+    box.classList.remove("hidden");
+    $("my-reg-text").innerHTML =
+      `狀態：<span class="status ${r.status}">${STATUS_TEXT[r.status] || r.status}</span>` +
+      `｜${r.displayName || ""}｜同行 ${r.guests || 0} 人`;
+    $("btn-cancel-reg").classList.toggle("hidden", r.status === "cancelled" || r.status === "checked_in");
+  }
+
+  async function loadMemberContents() {
+    const box = $("members-content");
+    box.innerHTML = "<p class='muted'>載入會員內容中…</p>";
+    try {
+      const tiers = (currentProfile?.tier === "premium" || currentProfile?.role === "admin")
+        ? ["free", "premium"] : ["free"];
+      const q = query(collection(db, "memberContents"),
+        where("published", "==", true), where("minTier", "in", tiers), orderBy("sortOrder", "asc"));
+      const snap = await getDocs(q);
+      box.innerHTML = "";
+      if (snap.empty) {
+        box.innerHTML = "<p class='muted'>會員內容準備中，敬請期待。</p>";
+        return;
+      }
+      snap.forEach((d) => {
+        const c = d.data();
+        const div = document.createElement("div");
+        div.className = "member-item";
+        const h = document.createElement("h3");
+        h.textContent = c.title || "";
+        if (c.minTier === "premium") {
+          const tag = document.createElement("span");
+          tag.className = "tag"; tag.textContent = "進階會員";
+          h.appendChild(tag);
+        }
+        const p = document.createElement("p");
+        p.textContent = c.body || "";
+        p.style.whiteSpace = "pre-wrap";
+        div.append(h, p);
+        box.appendChild(div);
+      });
+    } catch (err) {
+      box.innerHTML = "<p class='muted'>會員內容載入失敗，請確認 Firestore 已建立 memberContents 並部署 Rules。</p>";
+      console.error(err);
+    }
+  }
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    $("auth-guest").classList.toggle("hidden", !!user);
+    $("auth-user").classList.toggle("hidden", !user);
+    $("register-locked").classList.toggle("hidden", !!user);
+    $("register-form").classList.toggle("hidden", !user);
+    $("members-locked").classList.toggle("hidden", !!user);
+    $("members-content").classList.toggle("hidden", !user);
+    if (user) {
+      currentProfile = await ensureProfile(user);
+      const name = currentProfile.displayName || user.displayName || user.email;
+      $("user-chip").textContent = "👤 " + name;
+      $("user-name").textContent = name;
+      $("user-meta").textContent =
+        `${user.email}｜${currentProfile.role === "admin" ? "管理員" : "會員"}｜${currentProfile.tier === "premium" ? "進階會員" : "一般會員"}`;
+      if (!$("reg-name").value) $("reg-name").value = name || "";
+      await Promise.all([loadEventCounts(), loadMyRegistration(), loadMemberContents()]);
+    } else {
+      currentProfile = null;
+      $("user-chip").textContent = "訪客";
+      $("my-registration").classList.add("hidden");
+      loadEventCounts();
+    }
+  });
+
+  $("btn-google").addEventListener("click", async () => {
+    try { await signInWithPopup(auth, new GoogleAuthProvider()); showMsg("登入成功，歡迎回來！"); }
+    catch (err) { showMsg("Google 登入失敗：" + err.message, "err"); }
+  });
+
+  $("btn-register").addEventListener("click", async () => {
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, $("auth-email").value.trim(), $("auth-password").value);
+      const name = $("auth-name").value.trim();
+      if (name) await updateProfile(cred.user, { displayName: name });
+      showMsg("註冊成功，你已成為會員！");
+    } catch (err) { showMsg("註冊失敗：" + err.message, "err"); }
+  });
+
+  $("btn-login").addEventListener("click", async () => {
+    try {
+      await signInWithEmailAndPassword(auth, $("auth-email").value.trim(), $("auth-password").value);
+      showMsg("登入成功，歡迎回來！");
+    } catch (err) { showMsg("登入失敗：" + err.message, "err"); }
+  });
+
+  $("btn-logout").addEventListener("click", () => signOut(auth));
+
+  $("register-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("btn-submit-reg");
+    btn.disabled = true; btn.textContent = "送出中…";
+    try {
+      const register = httpsCallable(functions, "registerForEvent");
+      const res = await register({
+        eventId: EVENT_ID,
+        displayName: $("reg-name").value.trim(),
+        phone: $("reg-phone").value.trim(),
+        guests: Number($("reg-guests").value),
+        dietary: $("reg-dietary").value.trim(),
+        notes: $("reg-notes").value.trim(),
+      });
+      showMsg(res.data.status === "confirmed"
+        ? "🎉 報名成功，你是正取！集合點請看會員專區。"
+        : "⏳ 目前名額已滿，你已進入候補，有人取消會自動遞補。");
+      await Promise.all([loadMyRegistration(), loadEventCounts()]);
+    } catch (err) {
+      showMsg("報名失敗：" + (err.message || err) + "（若顯示 internal / not-found，請確認 Cloud Functions 已部署）", "err");
+    } finally {
+      btn.disabled = false; btn.textContent = "送出報名";
+    }
+  });
+
+  $("btn-cancel-reg").addEventListener("click", async () => {
+    if (!confirm("確定要取消報名嗎？")) return;
+    try {
+      const cancel = httpsCallable(functions, "cancelRegistration");
+      await cancel({ eventId: EVENT_ID });
+      showMsg("已取消報名。");
+      await Promise.all([loadMyRegistration(), loadEventCounts()]);
+    } catch (err) { showMsg("取消失敗：" + err.message, "err"); }
+  });
+} else {
+  // 後端未連接時，按鈕給出明確提示而非無反應
+  for (const id of ["btn-google", "btn-login", "btn-register"]) {
+    $(id).addEventListener("click", () =>
+      showMsg("後端尚未連接：請先把 Firebase 設定填入 firebase-config.js（見 BACKEND.md）。", "err"));
+  }
+}
+</script>
+</body>
+</html>

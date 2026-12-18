@@ -1,0 +1,100 @@
+rules_version = '2';
+
+// 公館美食評鑑活動：會員系統 + 報名 + 會員專區
+// 原則：預設拒絕；報名與名額只由 Cloud Functions 寫入；會員內容在 Rules 層驗證。
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.role == 'admin';
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // 有效會員：已登入、會員資料存在且狀態 active（或 token 已帶 member claim）
+    function isActiveMember() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && userDoc().membershipStatus == 'active';
+    }
+
+    function tierRank(tier) {
+      return tier == 'premium' ? 2 : 1;
+    }
+
+    function canReadMemberContent(data) {
+      return isAdmin()
+        || (isActiveMember()
+            && tierRank(userDoc().tier) >= tierRank(data.minTier));
+    }
+
+    // ---- 會員資料 ----
+    match /users/{uid} {
+      // 本人或管理員可讀
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      // 首次登入由前端建立自己的會員資料，但角色/等級/狀態被鎖定為預設值
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'member'
+        && request.resource.data.tier == 'free'
+        && request.resource.data.membershipStatus == 'active'
+        && request.resource.data.email == request.auth.token.email;
+
+      // 本人只能改顯示名稱與頭像等個人欄位，不能改權限欄位
+      allow update: if isAdmin()
+        || (signedIn()
+            && request.auth.uid == uid
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.tier == resource.data.tier
+            && request.resource.data.membershipStatus == resource.data.membershipStatus
+            && request.resource.data.email == resource.data.email);
+
+      allow delete: if isAdmin();
+    }
+
+    // ---- 活動 ----
+    match /events/{eventId} {
+      // 公開且已發布的活動所有人可讀；會員限定活動需有效會員
+      allow get: if isAdmin()
+        || (resource.data.status == 'published'
+            && (resource.data.visibility == 'public' || isActiveMember()));
+      allow list: if isAdmin()
+        || (resource.data.status == 'published'
+            && resource.data.visibility == 'public');
+
+      // 活動建立/修改只限管理員；名額計數由 Functions（Admin SDK）更新，不受 Rules 限制
+      allow create, update, delete: if isAdmin();
+
+      // ---- 報名名單 ----
+      match /registrations/{uid} {
+        // 本人看自己的報名狀態；管理員看全部
+        allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow list: if isAdmin();
+
+        // 寫入一律走 Cloud Functions（registerForEvent / cancelRegistration / checkIn）
+        // 以交易保證名額正確、避免前端竄改狀態
+        allow create, update, delete: if false;
+      }
+    }
+
+    // ---- 會員專區內容 ----
+    match /memberContents/{contentId} {
+      allow get, list: if resource.data.published == true
+        && canReadMemberContent(resource.data);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 其他所有路徑預設拒絕
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

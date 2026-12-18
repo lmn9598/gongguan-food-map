@@ -19,6 +19,12 @@ Vibe Coding 期末網站：以單頁式應用（SPA）整理台北公館商圈�
 
 直接開啟 `index.html` 即可瀏覽；部署於 Vercel 的版本可透過公開網址存取。店家預算為概估區間，實際價格以現場為準；收藏僅保留於本次瀏覽。
 
+## 美食評鑑活動與會員系統
+
+- 活動報名頁：`event.html`（2027 年 1 月 1 日美食評鑑活動，含會員登入／註冊、報名、候補遞補、會員專區）
+- 後端設計：Firebase Authentication + Cloud Firestore + Cloud Functions，詳見 [`BACKEND.md`](BACKEND.md)
+- 相關檔案：`firebase-config.js`（填入自己的 Firebase 設定）、`firestore.rules`、`firestore.indexes.json`、`functions/`
+
 ## 部署
 
 - 線上網站：https://gongguan-food-map-six.vercel.app
